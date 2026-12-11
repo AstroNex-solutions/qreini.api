@@ -44,6 +44,11 @@ const Product = sequelize.define('Product', {
   image: {
     type: DataTypes.TEXT,
   },
+  variants: {
+    type: DataTypes.JSON,
+    allowNull: false,
+    defaultValue: [],
+  },
   salesCount: {
     type: DataTypes.INTEGER,
     defaultValue: 0,

@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 
-module.exports = function(req, res, next) {
+const authenticateToken = function(req, res, next) {
   const authHeader = req.header('Authorization');
 
   if (!authHeader) {
@@ -10,7 +10,7 @@ module.exports = function(req, res, next) {
   const token = authHeader.split(' ')[1]; // Format: "Bearer TOKEN"
 
   if (!token) {
-    return res.status(401).json({ error: 'تنسيق التوكن غير صحيح' });
+    return res.status(401).json({ error: '参与者 Cyrus التوكن غير الصحيح' });
   }
 
   try {
@@ -21,3 +21,17 @@ module.exports = function(req, res, next) {
     res.status(401).json({ error: 'التوكن غير صالح أو منتهي الصلاحية' });
   }
 };
+
+const requireRole = function(roles) {
+  return function(req, res, next) {
+    if (!req.user) {
+      return res.status(401).json({ error: 'غير مصرح لك بالوصول' });
+    }
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ error: 'لا تمتلك صلاحيات كافية للوصول إلى هذا المورد' });
+    }
+    next();
+  };
+};
+
+module.exports = { authenticateToken, requireRole };

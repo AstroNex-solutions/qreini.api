@@ -8,21 +8,23 @@ const { User } = require('../models');
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-
     if (!email || !password) {
       return res.status(400).json({ error: 'الرجاء إدخال البريد الإلكتروني وكلمة المرور' });
     }
 
-    const user = await User.findOne({ where: { email } });
-
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ where: { email: normalizedEmail } });
     if (!user) {
       return res.status(401).json({ error: 'بيانات الدخول غير صحيحة' });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
-
     if (!isMatch) {
       return res.status(401).json({ error: 'بيانات الدخول غير صحيحة' });
+    }
+
+    if (user.status !== 'active') {
+      return res.status(403).json({ error: 'تم تعطيل هذا الحساب' });
     }
 
     const payload = {
@@ -59,7 +61,7 @@ router.post('/login', async (req, res) => {
 
 // Get logged in user data (protected route)
 const authMiddleware = require('../middleware/auth');
-router.get('/me', authMiddleware, async (req, res) => {
+router.get('/me', authMiddleware.authenticateToken, async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, { attributes: { exclude: ['password'] } });
     res.json(user);

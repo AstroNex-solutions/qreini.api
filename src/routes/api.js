@@ -7,6 +7,9 @@ const bcrypt = require('bcrypt');
 const { Product, Customer, Order, OrderItem, Design, Conversation, Message, User } = require('../models');
 const { cloudinary, isCloudinaryConfigured } = require('../config/cloudinary');
 
+// Register 3D Fashion Studio routes
+router.use('/studio', require('./studio'));
+
 // Create uploads directory if it doesn't exist (for fallback)
 const uploadsDir = path.resolve(__dirname, '../../uploads');
 if (!fs.existsSync(uploadsDir)) {
@@ -55,6 +58,18 @@ router.get('/products', async (req, res) => {
     }
     const products = await Product.findAll({ where, order: [['createdAt', 'DESC']] });
     res.json(products);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/products/:id', async (req, res) => {
+  try {
+    const product = await Product.findByPk(req.params.id);
+    if (!product) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+    res.json(product);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -539,6 +554,26 @@ router.post('/designs', async (req, res) => {
     res.status(201).json(design);
   } catch (error) {
     res.status(400).json({ error: error.message });
+  }
+});
+
+router.put('/designs/:id', async (req, res) => {
+  try {
+    await Design.update(req.body, { where: { id: req.params.id } });
+    const design = await Design.findByPk(req.params.id);
+    if (!design) return res.status(404).json({ error: 'Design not found' });
+    res.json(design);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.delete('/designs/:id', async (req, res) => {
+  try {
+    await Design.destroy({ where: { id: req.params.id } });
+    res.json({ message: 'Deleted' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
